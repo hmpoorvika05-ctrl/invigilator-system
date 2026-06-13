@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Invigilator System{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-title">📊 Dashboard</div>
+  {% if is_admin %}
+  <div class="page-actions">
+    <form method="POST" action="/schedule/regenerate" style="display:inline">
+      <button class="btn btn-accent">🔄 Re-generate Schedule</button>
+    </form>
+    <form method="POST" action="/notifications/send_all" style="display:inline">
+      <button class="btn btn-success">📧 Notify All</button>
+    </form>
+    <a href="/pdf/master" class="btn btn-success">📋 Official Duty List PDF</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- STAT CARDS -->
+<div class="grid-4">
+  <div class="stat-card">
+    <div class="stat-num" style="color:var(--success)">{{ active|length }}</div>
+    <div class="stat-label">
+      <span class="stat-dot" style="background:var(--success)"></span>Active Invigilators
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" style="color:var(--danger)">{{ on_leave|length }}</div>
+    <div class="stat-label">
+      <span class="stat-dot" style="background:var(--danger)"></span>On Leave
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" style="color:var(--accent2)">{{ total_duties }}</div>
+    <div class="stat-label">
+      <span class="stat-dot" style="background:var(--accent2)"></span>Total Duties Assigned
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" style="color:var(--warn)">{{ exam_dates|length }}</div>
+    <div class="stat-label">
+      <span class="stat-dot" style="background:var(--warn)"></span>Exam Days
+    </div>
+  </div>
+</div>
+
+<!-- SUBSTITUTION ALERTS -->
+{% for lr in leaves %}
+{% if lr.status == 'approved' %}
+<div class="alert alert-warn">
+  <span>⚠️</span>
+  <div>
+    <strong>Substitution Active</strong><br>
+    <span style="font-size:12px">
+      <strong>{{ lr.teacher.name }}</strong> is on leave on
+      {{ lr.leave_date | dateformat }} ({{ lr.session }}).
+      <strong>{{ lr.substitute.name if lr.substitute else '—' }}</strong>
+      is covering duties. Notified via {{ lr.notify_via }}.
+    </span>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<div class="grid-2">
+
+  <!-- TODAY'S DUTIES -->
+  <div class="card">
+    <div class="card-title">
+      🏛️ Today's Hall Assignments
+      <small style="color:var(--muted);font-size:11px" id="today-label"></small>
+    </div>
+
+    {% if today_duties %}
+      <!-- MORNING -->
+      <div style="font-size:11px;font-weight:600;color:var(--accent);
+                  text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">
+        ☀️ Morning Session (9:00–12:00)
+      </div>
+      {% set morning = [] %}
+      {% for d in today_duties %}
+        {% if 'Morning' in d.session %}
+          {% set _ = morning.append(d) %}
+        {% endif %}
+      {% endfor %}
+      {% for d in morning %}
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <span style="color:var(--accent2);font-family:var(--mono);font-weight:600;width:70px">
+          {{ d.hall }}
+        </span>
+        <span style="flex:1;font-weight:500">{{ d.teacher.name }}</span>
+        <span style="color:var(--muted);font-size:11px;margin-right:8px">{{ d.subject }}</span>
+        {% if d.is_sub %}
+          <span class="status-sub">SUB</span>
+        {% else %}
+          <span class="status-active">REG</span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div style="color:var(--muted);font-size:12px;padding:8px 0">
+        No morning duties today.
+      </div>
+      {% endfor %}
+
+      <!-- AFTERNOON -->
+      <div style="font-size:11px;font-weight:600;color:var(--warn);
+                  text-transform:uppercase;letter-spacing:.5px;margin:14px 0 8px">
+        🌙 Afternoon Session (2:00–5:00)
+      </div>
+      {% set afternoon = [] %}
+      {% for d in today_duties %}
+        {% if 'Afternoon' in d.session %}
+          {% set _ = afternoon.append(d) %}
+        {% endif %}
+      {% endfor %}
+      {% for d in afternoon %}
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <span style="color:var(--accent2);font-family:var(--mono);font-weight:600;width:70px">
+          {{ d.hall }}
+        </span>
+        <span style="flex:1;font-weight:500">{{ d.teacher.name }}</span>
+        <span style="color:var(--muted);font-size:11px;margin-right:8px">{{ d.subject }}</span>
+        {% if d.is_sub %}
+          <span class="status-sub">SUB</span>
+        {% else %}
+          <span class="status-active">REG</span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div style="color:var(--muted);font-size:12px;padding:8px 0">
+        No afternoon duties today.
+      </div>
+      {% endfor %}
+
+    {% else %}
+      <div style="color:var(--muted);font-size:13px;text-align:center;padding:32px">
+        No exam scheduled for today.
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ACTIVITY LOG -->
+  <div class="card">
+    <div class="card-title">📝 Activity Log</div>
+    <div class="timeline">
+      {% if activities %}
+        {% for a in activities %}
+        <div class="tl-item">
+          <div class="tl-dot {{ a.level }}"></div>
+          <div class="tl-text">{{ a.msg }}</div>
+          <div class="tl-meta">{{ a.created_at | timeago }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="color:var(--muted);font-size:12px">No activity yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<!-- EXAM SCHEDULE OVERVIEW TABLE -->
+<div class="card">
+  <div class="card-title">
+    📅 8-Day Exam Schedule Overview
+    {% if is_admin %}
+    <a href="/pdf/master" class="btn btn-success"
+       style="font-size:11px;padding:5px 12px;margin-left:auto">
+      📋 Download Official Duty List
+    </a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Day</th>
+          <th>Subject</th>
+          <th>Morning Halls</th>
+          <th>Afternoon Halls</th>
+          <th>Total Duties</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in exam_dates %}
+        {% set ds = d | string %}
+        {% set subject = subjects[loop.index0 % 8] %}
+        <tr>
+          <td style="color:var(--muted)">{{ loop.index }}</td>
+          <td style="font-family:var(--mono);font-size:12px;color:var(--accent2)">
+            {{ ds | dateformat }}
+          </td>
+          <td style="color:var(--muted);font-size:12px">{{ ds | dayname }}</td>
+          <td style="font-weight:500">{{ subject }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ halls|length }} halls</td>
+          <td style="font-size:12px;color:var(--muted)">{{ halls|length }} halls</td>
+          <td>
+            <span class="duty-count">{{ halls|length * 2 }} duties</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- DUTY DISTRIBUTION (Admin only) -->
+{% if is_admin %}
+<div class="card">
+  <div class="card-title">📊 Duty Distribution per Invigilator</div>
+  {% for d in duty_dist %}
+  <div style="display:flex;align-items:center;gap:12px;
+              padding:9px 0;border-bottom:1px solid var(--border)">
+    <span style="font-size:13px;font-weight:500;width:190px;flex-shrink:0">
+      {{ d.name }}
+    </span>
+    <span style="font-size:11px;color:var(--muted);width:110px;flex-shrink:0">
+      {{ d.designation }}
+    </span>
+    <div style="flex:1;background:var(--card);border-radius:4px;height:8px;overflow:hidden">
+      <div style="height:100%;background:var(--accent);border-radius:4px;
+                  width:{{ [d.count * 6, 100] | min }}%"></div>
+    </div>
+    <span class="duty-count" style="flex-shrink:0">{{ d.count }} duties</span>
+  </div>
+  {% else %}
+  <div style="color:var(--muted);font-size:13px;padding:16px">
+    No duties assigned yet. Click Re-generate Schedule.
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('today-label').textContent =
+    new Date().toLocaleDateString('en-IN', {
+      weekday:'long', day:'numeric', month:'short', year:'numeric'
+    });
+</script>
+{% endblock %}

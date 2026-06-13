@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Invigilators — Exam System{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-title">👨‍🏫 Invigilators</div>
+  {% if is_admin %}
+  <div class="page-actions">
+    <button class="btn btn-accent" onclick="openModal('add-modal')">+ Add Invigilator</button>
+    <form method="POST" action="/notifications/send_all" style="display:inline">
+      <button class="btn btn-success">📧 Notify All</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="info-box">
+  {% if is_admin %}
+  20 teachers + Lab Instructors act as invigilators. Duties are auto-allocated fairly
+  with max 2 duties per day per person. Click <strong>📄 PDF</strong> to download
+  duty allotment. Click <strong>📧 Send</strong> to email + SMS the allotment.
+  {% else %}
+  View all invigilators and their duty counts. Contact admin for any changes.
+  {% endif %}
+</div>
+
+<!-- INVIGILATORS TABLE -->
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Designation</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Total Duties</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in teachers %}
+        <tr>
+          <td style="color:var(--muted)">{{ loop.index }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div style="width:36px;height:36px;border-radius:50%;
+                          background:var(--card);border:1px solid var(--border);
+                          display:flex;align-items:center;justify-content:center;
+                          font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">
+                {{ t.name.split()[0][0] }}{{ t.name.split()[-1][0] }}
+              </div>
+              <span style="font-weight:500">{{ t.name }}</span>
+            </div>
+          </td>
+          <td>
+            <span style="font-size:12px;
+              {% if 'Lab' in t.designation %}color:var(--warn)
+              {% else %}color:var(--muted){% endif %}">
+              {{ t.designation }}
+            </span>
+          </td>
+          <td style="font-size:12px;color:var(--muted)">{{ t.email }}</td>
+          <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">
+            {{ t.phone }}
+          </td>
+          <td>
+            <span class="duty-count">
+              {{ teacher_duties[t.id]|length }} duties
+            </span>
+          </td>
+          <td>
+            <span class="status-{{ t.status }}">{{ t.status | upper }}</span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <a href="/pdf/{{ t.id }}">
+                <button class="btn btn-outline-accent btn-sm">📄 PDF</button>
+              </a>
+              {% if is_admin %}
+              <form method="POST" action="/pdf/send/{{ t.id }}" style="display:inline">
+                <input type="hidden" name="channel" value="both">
+                <button class="btn btn-outline-accent btn-sm" type="submit">
+                  📧 Send
+                </button>
+              </form>
+              <form method="POST" action="/teachers/delete/{{ t.id }}"
+                    style="display:inline"
+                    onsubmit="return confirm('Delete {{ t.name }}? This removes all their duties too.')">
+                <button class="btn btn-outline-danger btn-sm" type="submit">🗑</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align:center;color:var(--muted);padding:32px">
+            No invigilators found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- INDIVIDUAL DUTY TABLES -->
+{% for t in teachers %}
+<div class="card" style="margin-top:12px">
+  <div class="card-title">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="color:var(--accent);font-size:15px">{{ t.name }}</span>
+      <span style="font-size:11px;color:var(--muted)">{{ t.designation }}</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="duty-count">{{ teacher_duties[t.id]|length }} duties</span>
+      <span class="status-{{ t.status }}">{{ t.status | upper }}</span>
+      <a href="/pdf/{{ t.id }}">
+        <button class="btn btn-accent btn-sm">📄 PDF</button>
+      </a>
+      {% if is_admin %}
+      <form method="POST" action="/pdf/send/{{ t.id }}" style="display:inline">
+        <input type="hidden" name="channel" value="both">
+        <button class="btn btn-success btn-sm" type="submit">📧 Email+SMS</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Day</th>
+          <th>Session</th>
+          <th>Hall</th>
+          <th>Subject</th>
+          <th>Duty Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in teacher_duties[t.id] %}
+        <tr>
+          <td style="color:var(--muted)">{{ loop.index }}</td>
+          <td style="font-family:var(--mono);font-size:11px;color:var(--accent2)">
+            {{ d.exam_date | dateformat }}
+          </td>
+          <td style="font-size:12px;color:var(--muted)">
+            {{ d.exam_date | dayname }}
+          </td>
+          <td style="font-size:12px">{{ d.session }}</td>
+          <td style="font-weight:700;color:var(--accent2);font-family:var(--mono)">
+            {{ d.hall }}
+          </td>
+          <td style="font-size:12px">{{ d.subject }}</td>
+          <td>
+            {% if d.is_sub %}
+              <span class="status-sub">SUBSTITUTE</span>
+            {% else %}
+              <span class="status-active">REGULAR</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="color:var(--muted);font-size:12px;
+                                  padding:16px;text-align:center">
+            No duties assigned yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
+
+<!-- ADD INVIGILATOR MODAL (Admin only) -->
+{% if is_admin %}
+<div class="modal-bg" id="add-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span>➕ Add New Invigilator</span>
+      <button class="modal-close" onclick="closeModal('add-modal')">×</button>
+    </div>
+    <form method="POST" action="/teachers/add">
+      <div class="form-grid">
+        <div class="form-row">
+          <label class="form-label">Full Name *</label>
+          <input class="form-inp" name="name" placeholder="Dr. Jane Smith" required>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Designation</label>
+          <select class="form-inp" name="designation">
+            <option value="Teacher">Teacher</option>
+            <option value="Lab Instructor">Lab Instructor</option>
+            <option value="Senior Teacher">Senior Teacher</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Email *</label>
+          <input class="form-inp" name="email" type="email"
+                 placeholder="j.smith@school.edu" required>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Phone *</label>
+          <input class="form-inp" name="phone"
+                 placeholder="+91 98765 43210" required>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Login Username *</label>
+          <input class="form-inp" name="username"
+                 placeholder="j.smith21" required>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Login Password *</label>
+          <input class="form-inp" name="password" type="password"
+                 placeholder="Set a password" required>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+        <button class="btn btn-ghost" type="button"
+                onclick="closeModal('add-modal')">Cancel</button>
+        <button class="btn btn-accent" type="submit">
+          Add Invigilator
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

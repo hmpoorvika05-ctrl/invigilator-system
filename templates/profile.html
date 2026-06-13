@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}My Profile — Invigilator System{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-title">👤 My Profile</div>
+  {% if teacher %}
+  <div class="page-actions">
+    <a href="/pdf/{{ teacher.id }}">
+      <button class="btn btn-accent">📄 Download My Duty PDF</button>
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+
+  <!-- PROFILE CARD -->
+  <div class="card">
+    <div class="card-title">👤 Personal Details</div>
+
+    {% if teacher %}
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">
+      <div style="width:64px;height:64px;border-radius:50%;
+                  background:var(--card);border:2px solid var(--accent);
+                  display:flex;align-items:center;justify-content:center;
+                  font-size:22px;font-weight:700;color:var(--accent);flex-shrink:0">
+        {{ teacher.name.split()[0][0] }}{{ teacher.name.split()[-1][0] }}
+      </div>
+      <div>
+        <div style="font-size:18px;font-weight:600">{{ teacher.name }}</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:3px">
+          {{ teacher.designation }}
+        </div>
+        <span class="status-{{ teacher.status }}" style="margin-top:6px;display:inline-block">
+          {{ teacher.status | upper }}
+        </span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--muted)">Full Name</span>
+        <span style="font-weight:500">{{ teacher.name }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--muted)">Designation</span>
+        <span style="font-weight:500;
+          {% if 'Lab' in teacher.designation %}color:var(--warn){% endif %}">
+          {{ teacher.designation }}
+        </span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--muted)">Email</span>
+        <span style="font-family:var(--mono);font-size:12px">{{ teacher.email }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--muted)">Phone</span>
+        <span style="font-family:var(--mono);font-size:12px">{{ teacher.phone }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--muted)">Username</span>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--accent)">
+          {{ user.username }}
+        </span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--muted)">Role</span>
+        <span class="badge badge-teacher">TEACHER</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;font-size:13px">
+        <span style="color:var(--muted)">Total Duties</span>
+        <span class="duty-count">{{ duties|length }} duties</span>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- ADMIN -->
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">
+      <div style="width:64px;height:64px;border-radius:50%;
+                  background:var(--card);border:2px solid var(--accent);
+                  display:flex;align-items:center;justify-content:center;
+                  font-size:28px;flex-shrink:0">🔑</div>
+      <div>
+        <div style="font-size:18px;font-weight:600">Administrator</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:3px">System Admin</div>
+        <span class="badge badge-admin" style="margin-top:6px;display:inline-block">ADMIN</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span style="color:var(--muted)">Username</span>
+        <span style="font-family:var(--mono);color:var(--accent)">{{ user.username }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:12px 0;font-size:13px">
+        <span style="color:var(--muted)">Role</span>
+        <span class="badge badge-admin">ADMIN</span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- MY DUTIES -->
+  <div class="card">
+    <div class="card-title">
+      📋 My Invigilation Duties
+      {% if duties %}
+      <span class="duty-count">{{ duties|length }} total</span>
+      {% endif %}
+    </div>
+
+    {% if duties %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Date</th>
+            <th>Day</th>
+            <th>Session</th>
+            <th>Hall</th>
+            <th>Subject</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in duties %}
+          <tr>
+            <td style="color:var(--muted)">{{ loop.index }}</td>
+            <td style="font-family:var(--mono);font-size:12px;color:var(--accent2)">
+              {{ d.exam_date | dateformat }}
+            </td>
+            <td style="font-size:12px;color:var(--muted)">{{ d.exam_date | dayname }}</td>
+            <td style="font-size:12px">{{ d.session }}</td>
+            <td style="font-weight:700;color:var(--accent2);font-family:var(--mono)">
+              {{ d.hall }}
+            </td>
+            <td style="font-size:12px">{{ d.subject }}</td>
+            <td>
+              {% if d.is_sub %}
+                <span class="status-sub">SUBSTITUTE</span>
+              {% else %}
+                <span class="status-active">REGULAR</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% elif teacher %}
+    <div style="color:var(--muted);font-size:13px;text-align:center;padding:32px">
+      No duties assigned yet. Admin will generate the schedule soon.
+    </div>
+    {% else %}
+    <div style="color:var(--muted);font-size:13px;text-align:center;padding:32px">
+      Admin accounts do not have invigilation duties.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- QUICK ACTIONS -->
+<div class="card">
+  <div class="card-title">🔗 Quick Actions</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <a href="/dashboard"><button class="btn btn-ghost">📊 Dashboard</button></a>
+    <a href="/timetable"><button class="btn btn-ghost">🗓️ View Timetable</button></a>
+    <a href="/leave"><button class="btn btn-warn">🚨 Submit Leave</button></a>
+    {% if teacher %}
+    <a href="/pdf/{{ teacher.id }}">
+      <button class="btn btn-accent">📄 Download Duty PDF</button>
+    </a>
+    {% endif %}
+    {% if is_admin %}
+    <a href="/teachers"><button class="btn btn-success">👨‍🏫 Manage Invigilators</button></a>
+    <a href="/notifications"><button class="btn btn-ghost">📢 Notifications</button></a>
+    {% endif %}
+    <a href="/logout"><button class="btn btn-outline-danger">🚪 Logout</button></a>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Hall Subject Assignment — Invigilator System{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-title">📚 Hall Subject Assignment</div>
+  <div class="page-actions">
+    <form method="POST" action="/schedule/regenerate" style="display:inline">
+      <button class="btn btn-accent">🔄 Re-generate Schedule</button>
+    </form>
+  </div>
+</div>
+
+<div class="info-box">
+  Assign a <strong>different subject to each hall</strong> for any date and session.
+  After saving click <strong>Re-generate Schedule</strong> to apply.
+</div>
+
+<!-- DATE PICKER -->
+<div class="card" style="margin-bottom:16px">
+  <div class="card-title">📅 Select Exam Date</div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+
+    <div>
+      <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">YEAR</label>
+      <select id="sel-year" class="form-inp" style="padding:7px 12px;font-size:13px">
+        {% for year in date_tree.keys() %}
+        <option value="{{ year }}">{{ year }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">MONTH</label>
+      <select id="sel-month" class="form-inp" style="padding:7px 12px;font-size:13px">
+      </select>
+    </div>
+
+    <div>
+      <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">DAY</label>
+      <select id="sel-day" class="form-inp" style="padding:7px 12px;font-size:13px">
+      </select>
+    </div>
+
+    <div style="margin-top:16px">
+      <button onclick="goToDate()" class="btn btn-accent">🔍 Load Date</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- HALL ASSIGNMENT FOR SELECTED DATE -->
+{% if selected_date %}
+{% set ds = selected_date %}
+<div class="card" style="margin-bottom:16px">
+  <div class="card-title">
+    📅 {{ ds | dateformat }} — {{ ds | dayname }}
+  </div>
+
+  {% for sess in sessions %}
+  <div style="margin-bottom:20px">
+    <div style="font-size:12px;font-weight:600;
+                color:{% if 'Morning' in sess %}var(--accent){% else %}var(--warn){% endif %};
+                text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">
+      {% if 'Morning' in sess %}☀️{% else %}🌙{% endif %} {{ sess }}
+    </div>
+
+    <form method="POST" action="/settings/hall_subjects">
+      <input type="hidden" name="exam_date"    value="{{ ds }}">
+      <input type="hidden" name="session_name" value="{{ sess }}">
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:12px">
+        {% for hall in halls %}
+        <div style="background:var(--card);border:1px solid var(--border);
+                    border-radius:8px;padding:12px">
+          <div style="font-size:11px;font-weight:600;color:var(--accent2);
+                      margin-bottom:6px;font-family:var(--mono)">
+            {{ hall }}
+          </div>
+          <select class="form-inp" name="subject_{{ hall }}"
+                  style="padding:7px 10px;font-size:12px">
+            {% for subj in subjects %}
+            <option value="{{ subj }}"
+              {% if hall_subj_map[ds][sess][hall] == subj %}selected{% endif %}>
+              {{ subj }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+
+      <button class="btn btn-success btn-sm" type="submit">
+        💾 Save {{ sess }} Subjects
+      </button>
+    </form>
+  </div>
+
+  {% if not loop.last %}
+  <div style="height:1px;background:var(--border);margin:8px 0 16px"></div>
+  {% endif %}
+  {% endfor %}
+
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Date tree from Flask
+  const dateTree = {{ date_tree | tojson }};
+  const selectedDate = "{{ selected_date or '' }}";
+
+  const selYear  = document.getElementById('sel-year');
+  const selMonth = document.getElementById('sel-month');
+  const selDay   = document.getElementById('sel-day');
+
+  const MONTHS = ["","Jan","Feb","Mar","Apr","May","Jun",
+                  "Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  function populateMonths(year) {
+    selMonth.innerHTML = '';
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = MONTHS[m];
+      selMonth.appendChild(opt);
+    }
+    populateDays(year, selMonth.value);
+  }
+
+  function populateDays(year, month) {
+    selDay.innerHTML = '';
+    const days = dateTree[year]?.[month] || [];
+    if (days.length === 0) {
+      for (let d = 1; d <= 31; d++) {
+        const opt = document.createElement('option');
+        opt.value = String(d).padStart(2,'0');
+        opt.textContent = d;
+        selDay.appendChild(opt);
+      }
+    } else {
+      days.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = String(d).padStart(2,'0');
+        opt.textContent = d;
+        selDay.appendChild(opt);
+      });
+    }
+  }
+
+  function goToDate() {
+    const y = selYear.value;
+    const m = String(selMonth.value).padStart(2,'0');
+    const d = String(selDay.value).padStart(2,'0');
+    window.location.href = `/settings/hall_subjects?selected_date=${y}-${m}-${d}`;
+  }
+
+  // Init dropdowns
+  selYear.addEventListener('change', () => {
+    populateMonths(selYear.value);
+  });
+  selMonth.addEventListener('change', () => {
+    populateDays(selYear.value, selMonth.value);
+  });
+
+  // Pre-select current selected date
+  if (selectedDate) {
+    const parts = selectedDate.split('-');
+    const sy = parts[0], sm = parseInt(parts[1]), sd = parseInt(parts[2]);
+    selYear.value = sy;
+    populateMonths(sy);
+    selMonth.value = sm;
+    populateDays(sy, sm);
+    selDay.value = String(sd).padStart(2,'0');
+  } else {
+    populateMonths(selYear.value);
+  }
+</script>
+{% endblock %}

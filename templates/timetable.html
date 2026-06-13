@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Exam Timetable — Invigilator System{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-title">🗓️ Exam Timetable — Full Schedule</div>
+  {% if is_admin %}
+  <div class="page-actions">
+    <form method="POST" action="/schedule/regenerate" style="display:inline">
+      <button class="btn btn-accent">🔄 Re-generate Schedule</button>
+    </form>
+    <form method="POST" action="/notifications/send_all" style="display:inline">
+      <button class="btn btn-success">📧 Notify All</button>
+    </form>
+    <a href="/pdf/master" class="btn btn-success">📋 Official Duty List PDF</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="info-box">
+  10 exam halls × 2 sessions × 8 days = 160 duty slots.
+  <span style="color:var(--success)">● Green = Regular duty.</span> &nbsp;
+  <span style="color:var(--warn)">● Amber = Substitute duty.</span>
+</div>
+
+{% if timetable_data %}
+  {% for ds, sessions_data in timetable_data.items() %}
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">
+      <div>
+        📅 <span style="color:var(--accent2)">{{ ds | dateformat }}</span>
+        &nbsp;
+        <span style="color:var(--muted);font-size:12px;font-weight:400">
+          {{ ds | dayname }}
+        </span>
+      </div>
+      <span style="font-size:12px;color:var(--muted);font-family:var(--mono)">
+        Day {{ loop.index }} of 8
+      </span>
+    </div>
+
+    {% for session_name, duties in sessions_data.items() %}
+    <div style="margin-bottom:20px">
+      <div style="font-size:11px;font-weight:600;
+                  {% if 'Morning' in session_name %}color:var(--accent){% else %}color:var(--warn){% endif %};
+                  text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px">
+        {% if 'Morning' in session_name %}☀️{% else %}🌙{% endif %}
+        {{ session_name }}
+      </div>
+
+      <div class="hall-grid">
+        {% if duties %}
+          {% for d in duties %}
+          <div class="hall-card {% if d.is_sub %}substitute{% else %}assigned{% endif %}">
+            <div class="hall-num">{{ d.hall }}</div>
+            <div class="hall-teacher">
+              {{ d.teacher.name.split()[0] }}<br>{{ d.teacher.name.split()[-1] }}
+            </div>
+            <div class="hall-subject">{{ d.subject }}</div>
+            {% if d.is_sub %}
+            <div style="font-size:9px;color:var(--warn);margin-top:4px;font-weight:600">
+              SUBSTITUTE
+            </div>
+            {% endif %}
+            <div class="hall-dot"></div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="color:var(--muted);font-size:12px;padding:16px">
+            No duties assigned for this session.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not loop.last %}
+    <div style="height:1px;background:var(--border);margin:4px 0 16px"></div>
+    {% endif %}
+    {% endfor %}
+
+  </div>
+  {% endfor %}
+
+{% else %}
+  <div style="color:var(--muted);text-align:center;padding:60px;
+              background:var(--surface);border:1px solid var(--border);border-radius:12px">
+    No schedule generated yet.
+    {% if is_admin %}
+    <br><br>
+    <form method="POST" action="/schedule/regenerate" style="display:inline">
+      <button class="btn btn-accent">🔄 Generate Schedule Now</button>
+    </form>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Leave Request — Invigilator System{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-title">🚨 Leave Management</div>
+</div>
+
+<div class="grid-2">
+
+  <!-- SUBMIT LEAVE FORM -->
+  <div class="card">
+    <div class="card-title">🚨 Submit Emergency Leave</div>
+    <div class="info-box">
+      On approval the system automatically picks the substitute with the
+      fewest duties on that day, reassigns all halls, and sends Email + SMS
+      notifications to both invigilators with PDF allotment.
+    </div>
+
+    <form method="POST" action="/leave">
+
+      {% if is_admin %}
+      <div class="form-row">
+        <label class="form-label">Invigilator *</label>
+        <select class="form-inp" name="teacher_id" required>
+          {% for t in teachers %}
+          <option value="{{ t.id }}">{{ t.name }} — {{ t.designation }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% else %}
+      <div class="form-row">
+        <div style="background:var(--card);border:1px solid var(--border);
+                    border-radius:8px;padding:12px 14px">
+          <div style="font-size:11px;color:var(--muted)">Submitting leave for:</div>
+          <div style="font-size:14px;font-weight:600;margin-top:4px;color:var(--accent)">
+            {{ user.username }}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="form-row">
+        <label class="form-label">Exam Date *</label>
+        <select class="form-inp" name="leave_date" required>
+          {% for d in exam_dates %}
+          <option value="{{ d }}" {% if d == today %}selected{% endif %}>
+            {{ d | dateformat }} — {{ d | dayname }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Session</label>
+        <select class="form-inp" name="session">
+          <option value="All Sessions">All Sessions (Full Day)</option>
+          {% for s in sessions %}
+          <option value="{{ s }}">{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Reason for Leave *</label>
+        <input class="form-inp" name="reason"
+               placeholder="Medical emergency, family emergency..." required>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">Notify Via</label>
+        <select class="form-inp" name="notify_via">
+          <option value="both">Email &amp; SMS</option>
+          <option value="email">Email only</option>
+          <option value="sms">SMS only</option>
+        </select>
+      </div>
+
+      <button class="btn btn-warn" type="submit" style="width:100%;margin-top:6px">
+        ✔ Submit Leave &amp; Auto-Assign Substitute
+      </button>
+    </form>
+  </div>
+
+  <!-- LEAVE HISTORY TABLE -->
+  <div class="card">
+    <div class="card-title">📋 Leave Request History</div>
+
+    {% if leave_requests %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Invigilator</th>
+            <th>Date</th>
+            <th>Session</th>
+            <th>Substitute</th>
+            <th>Via</th>
+            <th>Status</th>
+            {% if is_admin %}<th>Action</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for lr in leave_requests %}
+          <tr>
+            <td style="color:var(--muted)">{{ loop.index }}</td>
+            <td style="font-weight:500">
+              {{ lr.teacher.name if lr.teacher else '—' }}
+            </td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--accent2)">
+              {{ lr.leave_date | dateformat }}
+            </td>
+            <td style="font-size:11px;color:var(--muted)">{{ lr.session }}</td>
+            <td style="color:var(--warn);font-weight:500">
+              {{ lr.substitute.name if lr.substitute else '—' }}
+            </td>
+            <td style="font-size:11px">{{ lr.notify_via }}</td>
+            <td>
+              {% if lr.status == 'approved' %}
+                <span class="status-active">APPROVED</span>
+              {% elif lr.status == 'rejected' %}
+                <span class="status-leave">REJECTED</span>
+              {% else %}
+                <span class="status-sub">PENDING</span>
+              {% endif %}
+            </td>
+            {% if is_admin %}
+            <td>
+              <a href="/leave/reject/{{ lr.id }}">
+                <button class="btn btn-ghost btn-sm">↩ Reverse</button>
+              </a>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="color:var(--muted);font-size:13px;text-align:center;padding:40px">
+      No leave requests submitted yet.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

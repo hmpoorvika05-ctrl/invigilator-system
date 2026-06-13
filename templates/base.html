@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Invigilator System{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f1117;--surface:#1a1d27;--card:#22263a;--border:#2e3250;
+    --accent:#6c63ff;--accent2:#00d4aa;--warn:#f59e0b;--danger:#ef4444;--success:#10b981;
+    --text:#e2e8f0;--muted:#7c84a6;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+  a{color:inherit;text-decoration:none}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+  .topbar-left{display:flex;align-items:center;gap:14px}
+  .logo-mark{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .app-title{font-size:15px;font-weight:600;letter-spacing:-.3px}
+  .app-sub{font-size:11px;color:var(--muted)}
+  .topbar-right{display:flex;align-items:center;gap:14px}
+  #clock{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .badge{border-radius:20px;padding:3px 12px;font-size:11px;font-weight:600}
+  .badge-admin{background:#1e1b4b;border:1px solid var(--accent);color:var(--accent)}
+  .badge-teacher{background:#052e16;border:1px solid var(--success);color:var(--success)}
+  .btn-logout{background:transparent;border:1px solid var(--border);border-radius:6px;padding:7px 16px;color:var(--muted);font-family:var(--font);font-size:12px;cursor:pointer;transition:all .2s}
+  .btn-logout:hover{border-color:var(--danger);color:var(--danger)}
+
+  .layout{display:flex;min-height:calc(100vh - 65px)}
+  .sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:20px 12px;flex-shrink:0;position:sticky;top:65px;height:calc(100vh - 65px);overflow-y:auto}
+  .nav-label{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.8px;text-transform:uppercase;padding:0 10px;margin:16px 0 6px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s;margin-bottom:2px}
+  .nav-item:hover{background:var(--card);color:var(--text)}
+  .nav-item.active{background:var(--accent);color:#fff}
+  .nav-icon{font-size:16px;width:20px;text-align:center}
+
+  .main{flex:1;padding:28px;overflow-y:auto}
+  .page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+  .page-title{font-size:20px;font-weight:600;letter-spacing:-.4px}
+  .page-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+  .card-title{font-size:14px;font-weight:600;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px}
+  .stat-num{font-size:36px;font-weight:700;font-family:var(--mono);letter-spacing:-1.5px}
+  .stat-label{font-size:12px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:6px}
+  .stat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:8px;padding:9px 18px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s}
+  .btn:hover{opacity:.85}
+  .btn-accent{background:var(--accent);color:#fff}
+  .btn-success{background:var(--success);color:#fff}
+  .btn-warn{background:var(--warn);color:#000}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);opacity:1}
+  .btn-sm{padding:5px 12px!important;font-size:11px!important}
+  .btn-outline-accent{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+  .btn-outline-danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+  .btn-outline-warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+
+  .status-active{background:#052e16;border:1px solid var(--success);color:var(--success);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600}
+  .status-leave{background:#431407;border:1px solid var(--danger);color:var(--danger);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600}
+  .status-sub{background:#1c1917;border:1px solid var(--warn);color:var(--warn);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:600}
+
+  .table{width:100%;border-collapse:collapse}
+  .table th{font-size:11px;color:var(--muted);font-weight:600;text-align:left;padding:8px 14px;border-bottom:1px solid var(--border);letter-spacing:.3px;text-transform:uppercase}
+  .table td{font-size:13px;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+  .table tr:last-child td{border-bottom:none}
+  .table tr:hover td{background:rgba(108,99,255,.04)}
+  .table-wrap{overflow-x:auto}
+
+  .form-row{margin-bottom:14px}
+  .form-label{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:6px}
+  .form-inp{width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 13px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:border-color .2s}
+  .form-inp:focus{border-color:var(--accent)}
+  select.form-inp option{background:var(--card)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  .alert{border-radius:10px;padding:14px 18px;margin-bottom:14px;display:flex;align-items:flex-start;gap:12px;font-size:13px}
+  .alert-success{background:#052e16;border:1px solid var(--success);color:var(--success)}
+  .alert-error{background:#431407;border:1px solid var(--danger);color:var(--danger)}
+  .alert-warn{background:#1c1917;border:1px solid var(--warn);color:var(--warn)}
+  .alert-info{background:#1e1b4b;border:1px solid var(--accent);color:var(--accent)}
+  .flashes{margin-bottom:18px}
+  .info-box{background:var(--card);border-left:3px solid var(--accent);border-radius:4px;padding:12px 16px;font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.6}
+
+  .timeline{position:relative;padding-left:22px}
+  .timeline::before{content:'';position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--border);border-radius:2px}
+  .tl-item{position:relative;margin-bottom:14px}
+  .tl-dot{position:absolute;left:-18px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);background:var(--bg)}
+  .tl-dot.success{border-color:var(--success)}
+  .tl-dot.warn{border-color:var(--warn)}
+  .tl-dot.error{border-color:var(--danger)}
+  .tl-text{font-size:12px;color:var(--text);line-height:1.5}
+  .tl-meta{font-size:10px;color:var(--muted);margin-top:2px}
+
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;align-items:center;justify-content:center;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:560px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.6)}
+  .modal-title{font-size:17px;font-weight:600;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center}
+  .modal-close{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:22px;line-height:1}
+  .modal-close:hover{color:var(--text)}
+
+  /* HALL GRID */
+  .hall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+  .hall-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 12px;text-align:center;transition:border-color .2s}
+  .hall-card.assigned{border-color:var(--success)}
+  .hall-card.substitute{border-color:var(--warn)}
+  .hall-card.unassigned{border-color:var(--border)}
+  .hall-num{font-size:14px;font-weight:700;color:var(--accent2);margin-bottom:4px}
+  .hall-teacher{font-size:11px;color:var(--text);font-weight:500}
+  .hall-subject{font-size:10px;color:var(--muted);margin-top:2px}
+  .hall-dot{width:7px;height:7px;border-radius:50%;margin:8px auto 0;background:var(--border)}
+  .hall-card.assigned .hall-dot{background:var(--success)}
+  .hall-card.substitute .hall-dot{background:var(--warn)}
+
+  /* DUTY BADGE */
+  .duty-count{font-family:var(--mono);font-size:12px;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:3px 8px;color:var(--accent2)}
+
+  #toast{position:fixed;bottom:24px;right:24px;background:var(--success);color:#fff;border-radius:10px;padding:14px 20px;font-size:13px;font-weight:500;z-index:9999;opacity:0;transform:translateY(12px);transition:opacity .3s,transform .3s;max-width:340px;line-height:1.5;box-shadow:0 8px 32px rgba(0,0,0,.4);pointer-events:none}
+  #toast.show{opacity:1;transform:translateY(0)}
+  #toast.warn{background:var(--warn);color:#000}
+  #toast.info{background:var(--accent)}
+  #toast.error{background:var(--danger)}
+
+  @media(max-width:900px){.sidebar{display:none}.grid-4{grid-template-columns:1fr 1fr}}
+  @media(max-width:600px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark">📋</div>
+    <div>
+      <div class="app-title">Exam Invigilator System</div>
+      <div class="app-sub">Automatic Duty Allocation Portal</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="clock"></span>
+    {% if current_user() %}
+      <span class="badge {% if current_user().role=='admin' %}badge-admin{% else %}badge-teacher{% endif %}">
+        {{ current_user().role|upper }}
+      </span>
+      <span style="font-size:12px;color:var(--muted)">{{ current_user().username }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="layout">
+  {% if current_user() %}
+  <nav class="sidebar">
+    <div class="nav-label">Main</div>
+    <a href="/dashboard"><div class="nav-item {% if request.path=='/dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Dashboard</div></a>
+    <a href="/timetable"><div class="nav-item {% if request.path=='/timetable' %}active{% endif %}"><span class="nav-icon">🗓️</span>Exam Timetable</div></a>
+    <a href="/teachers"><div class="nav-item {% if request.path=='/teachers' %}active{% endif %}"><span class="nav-icon">👨‍🏫</span>Invigilators</div></a>
+    <a href="/leave"><div class="nav-item {% if request.path=='/leave' %}active{% endif %}"><span class="nav-icon">🚨</span>Leave Request</div></a>
+    <a href="/profile"><div class="nav-item {% if request.path=='/profile' %}active{% endif %}"><span class="nav-icon">👤</span>My Profile</div></a>
+    {% if current_user().role=='admin' %}
+    <div class="nav-label">Admin</div>
+    <a href="/notifications"><div class="nav-item {% if request.path=='/notifications' %}active{% endif %}"><span class="nav-icon">📢</span>Notifications</div></a>
+    <a href="/settings"><div class="nav-item {% if request.path=='/settings' %}active{% endif %}"><span class="nav-icon">⚙️</span>Settings</div></a>
+    <a href="/settings/hall_subjects"><div class="nav-item {% if request.path=='/settings/hall_subjects' %}active{% endif %}"><span class="nav-icon">📚</span>Hall Subjects</div></a>
+    {% endif %}
+    <div class="nav-label" style="margin-top:32px">Account</div>
+    <a href="/logout"><div class="nav-item"><span class="nav-icon">🚪</span>Logout</div></a>
+  </nav>
+  {% endif %}
+
+  <main class="main">
+    <div class="flashes">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ 'success' if cat=='success' else 'error' if cat=='error' else 'warn' if cat=='warn' else 'info' }}">
+        <span>{{ '✓' if cat=='success' else '✗' if cat=='error' else '⚠' if cat=='warn' else 'ℹ' }}</span>
+        <span>{{ msg }}</span>
+      </div>
+      {% endfor %}
+    {% endwith %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<div id="toast"></div>
+<script>
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+tick();setInterval(tick,1000);
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.modal-bg').forEach(bg=>bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('show');}));
+function showToast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>t.classList.remove('show'),3500);}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
