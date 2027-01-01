@@ -1235,6 +1235,7 @@ def save_sessions():
 # ─────────────────────────────────────────
 # MAIN
 # ─────────────────────────────────────────
+seed_db()
 if __name__ == "__main__":
     seed_db()
     print("🚀 Invigilator System → http://localhost:5000")
