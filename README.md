@@ -1,6 +1,6 @@
 # Exam Invigilator System
 
-A Flask web app that automatically allocates exam invigilation duties, built for the Department of CSE, Gopalan College of Engineering and Management.
+A Flask web app that automatically allocates exam invigilation duties, built for the Department of CSE of College.
 
 ## Features
 
